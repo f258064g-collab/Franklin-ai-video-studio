@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-franklin-6e65418e-d809-4e5c-879d-15e5153e4249",
+      "database": "ai-studio-franklinaivideos-4be0de1d-7609-4501-acce-87ccbeb05c04",
       "rules": "firestore.rules"
     }
   ],
