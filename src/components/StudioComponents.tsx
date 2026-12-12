@@ -194,15 +194,19 @@ export function StudioVideoPreviewPlayer({
   const status = generation?.status ?? null;
   const videoUrl = generation?.videoUrl;
 
+  const hasReadyVideo = Boolean(videoUrl && status === GenerationStatus.COMPLETED);
+
   return (
     <div
-      style={{ aspectRatio: ratioMeta.cssAspect }}
-      className="w-full max-h-[460px] rounded-2xl bg-[#0D0F17] border border-[#2A314A] overflow-hidden flex items-center justify-center relative"
+      style={hasReadyVideo ? { aspectRatio: ratioMeta.cssAspect } : undefined}
+      className={`w-full rounded-2xl bg-[#0D0F17] border border-[#2A314A] overflow-hidden flex items-center justify-center relative ${
+        hasReadyVideo ? 'max-h-[460px]' : 'min-h-[220px] sm:min-h-[260px]'
+      }`}
     >
-      {videoUrl && status === GenerationStatus.COMPLETED ? (
+      {hasReadyVideo ? (
         <video
-          key={videoUrl}
-          src={videoUrl}
+          key={videoUrl!}
+          src={videoUrl!}
           controls
           autoPlay
           loop
@@ -213,7 +217,7 @@ export function StudioVideoPreviewPlayer({
         status === GenerationStatus.QUEUED ||
         status === GenerationStatus.PROCESSING ? (
         <div
-          className="w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center"
+          className="w-full min-h-[220px] sm:min-h-[260px] flex flex-col items-center justify-center gap-3 p-5 sm:p-6 text-center"
           style={{
             background:
               'radial-gradient(circle at center, rgba(139,92,246,0.22) 0%, rgba(59,130,246,0.12) 45%, #0D0F17 100%)',
@@ -230,7 +234,7 @@ export function StudioVideoPreviewPlayer({
           </div>
         </div>
       ) : status === GenerationStatus.CONFIG_REQUIRED ? (
-        <div className="flex flex-col items-center justify-center gap-3 p-6 text-center max-w-md">
+        <div className="flex flex-col items-center justify-center gap-3 p-5 sm:p-6 text-center max-w-md">
           <Settings2 className="w-9 h-9 text-[#F59E0B]" />
           <h3 className="text-base font-semibold text-[#F3F5FA]">
             Live Video Engine Endpoint Required
@@ -243,14 +247,14 @@ export function StudioVideoPreviewPlayer({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="text-xs font-semibold text-[#38BDF8] hover:underline cursor-pointer"
+              className="mt-1 px-4 py-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 hover:bg-[#38BDF8]/20 text-xs font-semibold text-[#38BDF8] transition-colors cursor-pointer"
             >
               Configure Video Engine
             </button>
           )}
         </div>
       ) : status === GenerationStatus.FAILED ? (
-        <div className="flex flex-col items-center justify-center gap-2.5 p-6 text-center max-w-md">
+        <div className="flex flex-col items-center justify-center gap-2.5 p-5 sm:p-6 text-center max-w-md">
           <AlertCircle className="w-9 h-9 text-[#EF4444]" />
           <h3 className="text-base font-semibold text-[#EF4444]">Generation Failed</h3>
           <p className="text-xs text-[#A0AAC2] leading-relaxed">
@@ -258,7 +262,7 @@ export function StudioVideoPreviewPlayer({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 p-6 text-center max-w-md">
+        <div className="flex flex-col items-center justify-center gap-3 p-5 sm:p-6 text-center max-w-md">
           <div className="w-14 h-14 rounded-full bg-[#8B5CF6]/15 border border-[#8B5CF6]/40 flex items-center justify-center">
             <Film className="w-7 h-7 text-[#38BDF8]" />
           </div>

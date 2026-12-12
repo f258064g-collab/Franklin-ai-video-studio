@@ -577,7 +577,7 @@ function AuthenticatedStudioShell({ user }: { user: User }) {
         });
         updateWorkspace({
           isSubmitting: false,
-          errorMessage: outcome.reason,
+          errorMessage: null,
         });
       } else {
         await updateGenerationProgress({

@@ -60,8 +60,11 @@ export function resolveActiveProvider(
   providerDisplayName: string;
   endpointBaseUrl: string;
 } {
+  const hasLocalOverride = Boolean(localConfig.customEndpointOverride.trim());
   const providerType = normalizeEnumValue(
-    studioSettings.providerType || localConfig.preferredProviderId,
+    hasLocalOverride
+      ? localConfig.preferredProviderId
+      : studioSettings.providerType || localConfig.preferredProviderId,
     Object.values(VideoProviderType),
     VideoProviderType.RUNWAY
   );
