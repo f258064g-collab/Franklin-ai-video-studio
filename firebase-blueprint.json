@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile and studio preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Creator display name." },
+        "email": { "type": "string", "description": "Creator email address." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL." },
+        "role": { "type": "string", "enum": ["creator", "admin"], "description": "Role for RBAC." },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "Account status." },
+        "preferredStyle": { "type": "string", "description": "Default visual style." },
+        "preferredQuality": { "type": "string", "description": "Default quality preset." },
+        "preferredAspectRatio": { "type": "string", "description": "Default aspect ratio." },
+        "totalGenerations": { "type": "integer", "description": "Count of video generation jobs submitted." },
+        "totalPromptAssists": { "type": "integer", "description": "Count of AI prompt enhancements." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when updated." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "role",
+        "status",
+        "preferredStyle",
+        "preferredQuality",
+        "preferredAspectRatio",
+        "totalGenerations",
+        "totalPromptAssists",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "grantedBy", "createdAt"]
+    },
+    "VideoGeneration": {
+      "title": "VideoGeneration",
+      "description": "Text-to-Video or Image-to-Video generation request, progress, and output metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "mode": { "type": "string", "enum": ["TEXT_TO_VIDEO", "IMAGE_TO_VIDEO"] },
+        "prompt": { "type": "string" },
+        "enhancedPrompt": { "type": "string" },
+        "motionInstruction": { "type": "string" },
+        "sourceImagePreview": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "quality": { "type": "string", "enum": ["Standard", "High", "Ultra"] },
+        "cameraMovement": { "type": "string" },
+        "visualStyle": { "type": "string" },
+        "motionIntensity": { "type": "integer" },
+        "providerName": { "type": "string" },
+        "providerJobId": { "type": "string" },
+        "status": { "type": "string", "enum": ["QUEUED", "PROCESSING", "COMPLETED", "FAILED", "CONFIG_REQUIRED"] },
+        "progressPercent": { "type": "integer" },
+        "videoUrl": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "parentGenerationId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "mode",
+        "prompt",
+        "durationSeconds",
+        "aspectRatio",
+        "quality",
+        "cameraMovement",
+        "visualStyle",
+        "motionIntensity",
+        "providerName",
+        "status",
+        "progressPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "User-submitted generation issue or studio support report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "generationId": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "RESOLVED"] },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "category", "description", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global studio engine configuration and operational controls.",
+      "type": "object",
+      "properties": {
+        "providerType": { "type": "string", "enum": ["RUNWAY", "KLING", "CUSTOM_PROXY"] },
+        "apiEndpointUrl": { "type": "string" },
+        "defaultQuality": { "type": "string", "enum": ["Standard", "High", "Ultra"] },
+        "maxDurationSeconds": { "type": "integer" },
+        "promptAssistantEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "announcementBanner": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "providerType",
+        "apiEndpointUrl",
+        "defaultQuality",
+        "maxDurationSeconds",
+        "promptAssistantEnabled",
+        "maintenanceMode",
+        "announcementBanner",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and studio defaults."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role grants."
+    },
+    "/generations/{generationId}": {
+      "schema": { "$ref": "#/entities/VideoGeneration" },
+      "description": "Video generation requests and gallery items."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/UserReport" },
+      "description": "User issue reports managed by admins."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Studio configuration documents."
+    }
+  }
+}

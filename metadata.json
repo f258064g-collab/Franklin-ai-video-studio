@@ -1,0 +1,6 @@
+{
+  "name": "Franklin Studio",
+  "description": "Franklin AI Video Studio — AI-powered text-to-video and image-to-video creation workspace with intelligent prompt engineering, gallery, and studio controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'f258064g@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.role in ['creator', 'admin'] &&
+             data.status in ['active', 'suspended'] &&
+             data.preferredStyle is string && data.preferredStyle.size() >= 1 && data.preferredStyle.size() <= 40 &&
+             data.preferredQuality in ['Standard', 'High', 'Ultra'] &&
+             data.preferredAspectRatio in ['16:9', '9:16', '1:1'] &&
+             data.totalGenerations is int && data.totalGenerations >= 0 &&
+             data.totalPromptAssists is int && data.totalPromptAssists >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGeneration(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+             data.mode in ['TEXT_TO_VIDEO', 'IMAGE_TO_VIDEO'] &&
+             data.prompt is string && data.prompt.size() >= 3 && data.prompt.size() <= 2000 &&
+             (!('enhancedPrompt' in data) || (data.enhancedPrompt is string && data.enhancedPrompt.size() <= 3000)) &&
+             (!('motionInstruction' in data) || (data.motionInstruction is string && data.motionInstruction.size() <= 1000)) &&
+             (!('sourceImagePreview' in data) || (data.sourceImagePreview is string && data.sourceImagePreview.size() <= 1000)) &&
+             data.durationSeconds in [5, 8, 10, 15] &&
+             data.aspectRatio in ['16:9', '9:16', '1:1'] &&
+             data.quality in ['Standard', 'High', 'Ultra'] &&
+             data.cameraMovement is string && data.cameraMovement.size() >= 1 && data.cameraMovement.size() <= 40 &&
+             data.visualStyle is string && data.visualStyle.size() >= 1 && data.visualStyle.size() <= 40 &&
+             data.motionIntensity is int && data.motionIntensity >= 1 && data.motionIntensity <= 100 &&
+             data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 60 &&
+             (!('providerJobId' in data) || (data.providerJobId is string && data.providerJobId.size() <= 128)) &&
+             data.status in ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED', 'CONFIG_REQUIRED'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000)) &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 600)) &&
+             (!('parentGenerationId' in data) || (data.parentGenerationId is string && data.parentGenerationId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+             (!('generationId' in data) || (data.generationId is string && data.generationId.size() <= 128)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+             data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED'] &&
+             (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.providerType in ['RUNWAY', 'KLING', 'CUSTOM_PROXY'] &&
+             data.apiEndpointUrl is string && data.apiEndpointUrl.size() <= 300 &&
+             data.defaultQuality in ['Standard', 'High', 'Ultra'] &&
+             data.maxDurationSeconds in [5, 8, 10, 15] &&
+             data.promptAssistantEnabled is bool &&
+             data.maintenanceMode is bool &&
+             data.announcementBanner is string && data.announcementBanner.size() <= 240 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'creator' &&
+                       incoming().status == 'active' &&
+                       incoming().totalGenerations == 0 &&
+                       incoming().totalPromptAssists == 0 &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'status', 'preferredStyle', 'preferredQuality', 'preferredAspectRatio', 'totalGenerations', 'totalPromptAssists', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'status', 'preferredStyle', 'preferredQuality', 'preferredAspectRatio', 'totalGenerations', 'totalPromptAssists', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'role', 'status', 'preferredStyle', 'preferredQuality', 'preferredAspectRatio', 'totalGenerations', 'totalPromptAssists', 'updatedAt'])) ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'preferredStyle', 'preferredQuality', 'preferredAspectRatio', 'totalGenerations', 'totalPromptAssists', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'email', 'grantedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'grantedBy', 'createdAt']) &&
+                       isValidAdminRecord(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAdminRecord(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /generations/{generationId} {
+      allow get: if isValidId(generationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(generationId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'mode', 'prompt', 'durationSeconds', 'aspectRatio', 'quality', 'cameraMovement', 'visualStyle', 'motionIntensity', 'providerName', 'status', 'progressPercent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'mode', 'prompt', 'enhancedPrompt', 'motionInstruction', 'sourceImagePreview', 'durationSeconds', 'aspectRatio', 'quality', 'cameraMovement', 'visualStyle', 'motionIntensity', 'providerName', 'providerJobId', 'status', 'progressPercent', 'videoUrl', 'errorMessage', 'parentGenerationId', 'createdAt', 'updatedAt']) &&
+                       isValidGeneration(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(generationId) &&
+                       isValidGeneration(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progressPercent', 'videoUrl', 'errorMessage', 'providerJobId', 'updatedAt'])) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           !(existing().status in ['COMPLETED', 'FAILED', 'CONFIG_REQUIRED']) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progressPercent', 'videoUrl', 'errorMessage', 'providerJobId', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(generationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'category', 'description', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'generationId', 'category', 'description', 'status', 'adminNotes', 'createdAt', 'updatedAt']) &&
+                       isValidReport(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll(['providerType', 'apiEndpointUrl', 'defaultQuality', 'maxDurationSeconds', 'promptAssistantEnabled', 'maintenanceMode', 'announcementBanner', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['providerType', 'apiEndpointUrl', 'defaultQuality', 'maxDurationSeconds', 'promptAssistantEnabled', 'maintenanceMode', 'announcementBanner', 'updatedBy', 'updatedAt']) &&
+                       isValidAppSettings(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(settingId) &&
+                       isValidAppSettings(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['providerType', 'apiEndpointUrl', 'defaultQuality', 'maxDurationSeconds', 'promptAssistantEnabled', 'maintenanceMode', 'announcementBanner', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}
